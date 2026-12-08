@@ -1,5 +1,6 @@
 // End-to-end check of the site against a local chain: walks one batch through
-// all eight stages in a real browser, with a stand-in wallet backed by anvil.
+// all eight stages in a real browser and exercises every contract function the
+// site exposes, with a stand-in wallet backed by anvil.
 //
 //   anvil --port 8546 &                       # local chain, unlocked dev accounts
 //   node website/tests/e2e.mjs                # needs `playwright` resolvable (npm i playwright)
@@ -26,7 +27,7 @@ const STRANGER = '0x70997970C51812dc3A010C7d01b50e0d17dc79C8';
 // A fresh contract per run, built from the repo's own source.
 const out = execFileSync('forge', [
   'create', 'contracts/coffeebase/SupplyChain.sol:SupplyChain', '--root', repo, '--contracts', 'contracts',
-  '--out', path.join(process.env.TMPDIR ?? '/tmp', 'kopitrace-out'), '--cache-path', path.join(process.env.TMPDIR ?? '/tmp', 'kopitrace-cache'),
+  '--out', path.join(process.env.TMPDIR ?? '/tmp', 'coffeetracer-out'), '--cache-path', path.join(process.env.TMPDIR ?? '/tmp', 'coffeetracer-cache'),
   '--use', '0.8.4', '--optimize', '--optimizer-runs', '200', '--rpc-url', ANVIL, '--private-key', OWNER_KEY, '--broadcast', '--json',
 ], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
 const contract = JSON.parse(out).deployedTo;
@@ -84,33 +85,43 @@ page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${
 const shot = async (name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${name}.png`), fullPage: true }); };
 const step = (name) => console.log(`ok  ${name}`);
 
-try {
-  // Home on an empty contract.
-  await page.goto(base);
-  await page.getByRole('heading', { name: 'No batches yet' }).waitFor();
-  await shot('01-home-empty');
-  step('home shows the empty state');
+const stageIs = (name) => page.locator('.page-head .pill', { hasText: name }).waitFor();
+const useAccount = (a) => page.evaluate((account) => {
+  window.__wallet.account = account;
+  window.__wallet.handlers.accountsChanged.forEach((fn) => fn([account]));
+}, a);
+const kpis = () => page.locator('#kpis dd').allTextContents();
 
-  // Unknown batch code.
-  await page.getByLabel('Batch code (UPC)').fill('abc');
-  await page.getByRole('button', { name: 'Trace batch' }).click();
+try {
+  // Overview and batches on an empty contract.
+  await page.goto(base);
+  await page.waitForFunction(() => document.querySelector('#kpis dd')?.textContent === '0');
+  await page.goto(`${base}#/batches`);
+  await page.getByRole('heading', { name: 'No batches yet' }).waitFor();
+  await shot('01-batches-empty');
+  step('empty contract shows empty states');
+
+  // Top-bar lookup.
+  const lookup = page.getByLabel('Find a batch by its code');
+  await lookup.fill('abc');
+  await lookup.press('Enter');
   await page.getByText('digits only').waitFor();
-  await page.getByLabel('Batch code (UPC)').fill('4242');
-  await page.getByRole('button', { name: 'Trace batch' }).click();
+  await lookup.fill('4242');
+  await lookup.press('Enter');
   await page.getByRole('heading', { name: 'No batch with code 4242' }).waitFor();
   step('lookup validates input and reports an unknown code');
 
-  // Workspace: connect -> wrong network -> switch -> roles.
-  await page.goto(`${base}#/workspace`);
+  // New batch: connect -> wrong network -> switch -> form.
+  await page.goto(`${base}#/new`);
   await page.locator('main').getByRole('button', { name: 'Connect wallet' }).click();
   await page.getByRole('dialog').getByRole('button', { name: /Browser wallet/ }).click();
   await page.locator('main').getByRole('button', { name: 'Switch to Sepolia' }).click();
-  await page.getByRole('heading', { name: 'Harvest a new batch' }).waitFor();
-  assert.equal(await page.locator('.role-chip.held').count(), 4, 'the deployer holds all four roles');
-  step('connect, switch network, roles detected');
+  await page.getByRole('button', { name: 'Harvest batch' }).waitFor();
+  step('connect, switch network, farmer form shown');
 
   // Harvest, with hostile text to prove chain data is escaped.
   await page.waitForFunction(() => document.getElementById('h-upc').value === '1001'); // first suggested code
+  assert.equal(await page.getByLabel('Farmer wallet').inputValue(), OWNER, 'payout defaults to the connected wallet');
   await page.getByLabel('Farm name').fill('<img src=x onerror="window.__xss=1">Puntang');
   await page.getByLabel('About the farm').fill('West Java, 1400 masl');
   await page.getByLabel('Latitude').fill('200');
@@ -119,16 +130,20 @@ try {
   await page.getByText('Latitude must be a number between -90 and 90.').waitFor();
   await page.getByLabel('Latitude').fill('-7.11');
   await page.getByLabel('Tasting notes').fill('Brown sugar, orange peel');
-  await shot('02-workspace');
+  await page.getByLabel('Farmer wallet').fill('0x12');
+  await page.getByRole('button', { name: 'Harvest batch' }).click();
+  await page.getByText('The farmer wallet is not a valid Ethereum address.').waitFor();
+  await page.getByLabel('Farmer wallet').fill(OWNER);
+  await shot('02-new-batch');
   await page.getByRole('button', { name: 'Harvest batch' }).click();
   await page.waitForURL(/#\/batch\/1001$/);
-  await page.getByRole('heading', { name: 'Harvested', level: 1 }).waitFor();
+  await stageIs('Harvested');
   assert.equal(await page.evaluate(() => window.__xss), undefined, 'farm name must not run as HTML');
   await page.getByText('<img src=x onerror="window.__xss=1">Puntang').waitFor();
   step('harvest validates, creates the batch, escapes chain text');
 
   // Re-using a code is refused before any transaction.
-  await page.goto(`${base}#/workspace`);
+  await page.goto(`${base}#/new`);
   await page.getByLabel('Batch code (UPC)').fill('1001');
   await page.getByLabel('Farm name').fill('Dup');
   await page.getByLabel('Latitude').fill('1');
@@ -137,22 +152,39 @@ try {
   await page.getByText('Batch code 1001 is already in use').waitFor();
   step('an existing batch code cannot be overwritten');
 
-  // Walk the batch through the remaining seven stages.
+  // Photo links: only https and ipfs are accepted, and ipfs goes through a gateway.
+  const links = await page.evaluate(async () => {
+    const { toImageUrl } = await import('./js/chain.js');
+    return ['ipfs://QmYwAPJzv5CZsnA625s3Xf2nemtYgPpHdWEz79ojWnPbdG', 'https://example.org/a.png', 'http://example.org/a.png', 'javascript:alert(1)', 'data:image/svg+xml,<svg onload=alert(1)>', '']
+      .map(toImageUrl);
+  });
+  assert.deepEqual(links, ['https://ipfs.io/ipfs/QmYwAPJzv5CZsnA625s3Xf2nemtYgPpHdWEz79ojWnPbdG', 'https://example.org/a.png', null, null, null, null]);
+
+  // Walk the batch through the remaining seven stages, attaching a photo on the way.
   await page.goto(`${base}#/batch/1001`);
   const action = page.locator('#action');
   for (const [button, next] of [['Mark as processed', 'Processed'], ['Mark as packed', 'Packed']]) {
     await action.getByRole('button', { name: button }).click();
-    await page.getByRole('heading', { name: next, level: 1 }).waitFor();
+    await stageIs(next);
   }
+  await page.getByLabel('Photo link').fill('javascript:alert(1)');
+  await page.getByRole('button', { name: 'Attach photo' }).click();
+  await page.getByText('Enter a link that starts with ipfs:// or https://.').waitFor();
+  await page.getByLabel('Photo link').fill('https://photos.invalid/puntang.jpg');
+  await page.getByRole('button', { name: 'Attach photo' }).click();
+  await page.locator('#activity-list').getByText('Photo attached').waitFor();
+  await page.getByText('Photo link did not load').waitFor(); // read back from chain, host does not exist
+  step('farmer attaches a photo link; unsafe links refused');
+
   await action.getByRole('button', { name: 'Put up for sale' }).click();
   await action.getByText('Enter a price above zero').waitFor();
   await action.getByLabel('Asking price').fill('0.25');
   await action.getByRole('button', { name: 'Put up for sale' }).click();
-  await page.getByRole('heading', { name: 'For sale', level: 1 }).waitFor();
+  await stageIs('For sale');
   await shot('03-batch-for-sale');
 
   await action.getByRole('button', { name: 'Buy for 0.25 ETH' }).click();
-  await page.getByRole('heading', { name: 'Sold', level: 1 }).waitFor();
+  await stageIs('Sold');
   // The contract sends anything above the price to the zero address, so the
   // site must attach exactly the price.
   const buy = (await rpc('eth_getBlockByNumber', ['latest', true])).transactions.at(-1);
@@ -162,66 +194,117 @@ try {
 
   for (const [button, next] of [['Mark as shipped', 'Shipped'], ['Confirm receipt', 'Received'], ['Purchase', 'Purchased']]) {
     await action.getByRole('button', { name: button, exact: true }).click();
-    await page.getByRole('heading', { name: next, level: 1 }).waitFor();
+    await stageIs(next);
   }
   await action.getByRole('heading', { name: 'Journey complete' }).waitFor();
-  await page.waitForFunction(() => document.querySelectorAll('#activity-list li a').length === 8);
+  await page.waitForFunction(() => document.querySelectorAll('#activity-list li a').length === 9); // 8 stages + photo
   assert.equal(await page.locator('.step-done').count(), 8);
   await shot('04-batch-complete');
-  step('all eight stages signed, activity lists 8 events');
+  step('all eight stages signed, activity lists them');
 
   // A wallet without roles is told so instead of being offered a failing button.
-  await page.goto(`${base}#/workspace`);
+  await page.goto(`${base}#/new`);
   await page.getByLabel('Batch code (UPC)').fill('1002');
   await page.getByLabel('Farm name').fill('Gunung Halu');
   await page.getByLabel('Latitude').fill('-7.02');
   await page.getByLabel('Longitude').fill('107.2');
   await page.getByRole('button', { name: 'Harvest batch' }).click();
   await page.waitForURL(/#\/batch\/1002$/);
-  await page.evaluate((a) => { window.__wallet.account = a; window.__wallet.handlers.accountsChanged.forEach((fn) => fn([a])); }, STRANGER);
+  await stageIs('Harvested');
+  await useAccount(STRANGER);
   await action.getByText('This wallet is not a farmer').waitFor();
   assert.equal(await action.getByRole('button').count(), 0, 'no sign button without the role');
-  step('role gate shown to a wallet without the role');
+  assert.equal(await page.getByLabel('Photo link').count(), 0, 'no photo form without the farmer role');
+  await page.goto(`${base}#/new`);
+  await page.getByText('Only farmers start a batch').waitFor();
+  await page.goto(`${base}#/access`);
+  await page.locator('.role-card').nth(3).waitFor();
+  assert.equal(await page.locator('.role-card.held').count(), 0);
+  assert.equal(await page.getByText('Contract owner').count(), 0, 'kill panel hidden from non-owners');
+  step('role gates shown to a wallet without roles');
 
-  // The owner grants that wallet the farmer role; it can then sign.
-  await page.evaluate((a) => { window.__wallet.account = a; window.__wallet.handlers.accountsChanged.forEach((fn) => fn([a])); }, OWNER);
-  await page.goto(`${base}#/workspace`);
-  await page.getByLabel('Wallet address').fill('0x1234');
-  await page.getByRole('button', { name: 'Grant role' }).click();
+  // Roles & access as the owner: grant, check, and the wallet can then sign.
+  await useAccount(OWNER);
+  await page.locator('.role-card.held').nth(3).waitFor();
+  await shot('05-access');
+  const grant = page.locator('#grant-form');
+  await grant.getByLabel('Wallet address').fill('0x1234');
+  await grant.getByRole('button', { name: 'Grant role' }).click();
   await page.getByText('not a valid Ethereum address').waitFor();
-  await page.getByLabel('Wallet address').fill(STRANGER);
-  await page.getByRole('button', { name: 'Grant role' }).click();
+  await grant.getByLabel('Wallet address').fill(STRANGER);
+  await grant.getByRole('button', { name: 'Grant role' }).click();
   await page.getByText('Role granted.').waitFor();
-  await page.getByLabel('Wallet address').fill(STRANGER);
-  await page.getByRole('button', { name: 'Grant role' }).click();
+  await grant.getByLabel('Wallet address').fill(STRANGER);
+  await grant.getByRole('button', { name: 'Grant role' }).click();
   await page.getByText('already a farmer').waitFor();
-  await page.evaluate((a) => { window.__wallet.account = a; window.__wallet.handlers.accountsChanged.forEach((fn) => fn([a])); }, STRANGER);
+  const check = page.locator('#check-form');
+  await check.getByLabel('Wallet address').fill(STRANGER);
+  await check.getByRole('button', { name: 'Check roles' }).click();
+  await check.locator('.check-list li.yes').waitFor();
+  assert.deepEqual(await check.locator('.check-list li.yes').allTextContents(), ['Farmer: held']);
+  await useAccount(STRANGER);
   await page.goto(`${base}#/batch/1002`);
   await action.getByRole('button', { name: 'Mark as processed' }).click();
-  await page.getByRole('heading', { name: 'Processed', level: 1 }).waitFor();
-  step('granting a role lets the new wallet sign');
+  await stageIs('Processed');
+  step('grant and check roles; the new farmer can sign');
 
-  // Home lists both batches with live stats.
-  await page.goto(base);
-  await page.locator('.batch-card').nth(1).waitFor();
-  assert.deepEqual(await page.locator('#stats dd').allTextContents(), ['2', '10', '1']);
-  assert.equal(await page.evaluate(() => window.__xss), undefined, 'cards must not run chain text as HTML');
-  await shot('05-home');
-  step('home lists batches and counts');
+  // Giving a role up needs a second click, then the role is gone.
+  await page.goto(`${base}#/access`);
+  await page.locator('.role-card.held').waitFor();
+  await page.getByRole('button', { name: 'Give up role' }).click();
+  await page.getByRole('button', { name: 'Confirm: give up' }).click();
+  await page.waitForFunction(() => document.querySelectorAll('.role-card').length === 4 && !document.querySelector('.role-card.held'));
+  assert.equal(await rpc('eth_call', [{ to: contract, data: `0xb9429069${STRANGER.slice(2).toLowerCase().padStart(64, '0')}` }, 'latest']), `0x${'0'.repeat(64)}`, 'isFarmer(stranger) is false on-chain');
+  step('renounce removes the role');
 
-  // Small screen and dark scheme, for the screenshots.
+  // Overview and the batches table reflect both batches.
+  await useAccount(OWNER);
+  await page.goto(base); // a full reload: the stand-in wallet starts on the wrong network again
+  await page.getByRole('button', { name: 'Switch to Sepolia' }).click();
+  await page.waitForFunction(() => document.querySelector('#kpis dd')?.textContent === '2');
+  assert.deepEqual(await kpis(), ['2', '1', '1', '10']);
+  assert.equal(await page.locator('[data-stage="1"]').textContent(), '1', 'one batch at Processed');
+  await page.locator('#queue .queue-list li').waitFor();
+  await page.locator('#recent li a.icon-link').nth(7).waitFor();
+  assert.equal(await page.evaluate(() => window.__xss), undefined, 'lists must not run chain text as HTML');
+  await shot('06-overview');
+  await page.goto(`${base}#/batches`);
+  await page.locator('.table tbody tr').nth(1).waitFor();
+  assert.deepEqual(await page.locator('.tabs .count').allTextContents(), ['2', '1', '1', '1']);
+  await shot('07-batches');
+  await page.getByRole('link', { name: /Completed/ }).click();
+  await page.waitForFunction(() => document.querySelectorAll('.table tbody tr').length === 1);
+  await page.locator('.table tbody tr a', { hasText: '1001' }).click();
+  await stageIs('Purchased');
+  step('overview and batches table show live data');
+
+  // The owner-only kill(): two clicks, and (post-Cancun) the contract stays.
+  await page.goto(`${base}#/access`);
+  await page.getByRole('button', { name: 'Call kill()' }).click();
+  await page.getByRole('button', { name: 'Confirm: call kill()' }).click();
+  await page.getByText('kill() was called.').waitFor();
+  assert.notEqual(await rpc('eth_getCode', [contract, 'latest']), '0x', 'contract code is still there');
+  step('owner can call kill()');
+
+  // Small screen and dark scheme.
   await page.setViewportSize({ width: 390, height: 844 });
-  await shot('06-home-mobile');
-  await page.goto(`${base}#/batch/1001`);
-  await action.getByRole('heading', { name: 'Journey complete' }).waitFor();
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no sideways scroll on a phone');
-  await shot('07-batch-mobile');
+  for (const [hash, name] of [['#/', '08-overview-mobile'], ['#/batches', '09-batches-mobile'], ['#/batch/1001', '10-batch-mobile'], ['#/access', '11-access-mobile']]) {
+    await page.goto(`${base}${hash}`);
+    await page.waitForTimeout(700);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `no sideways scroll on a phone at ${hash}`);
+    await shot(name);
+  }
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.setViewportSize({ width: 1280, height: 900 });
-  await shot('08-batch-dark');
+  await page.goto(`${base}#/batch/1002`);
+  await stageIs('Processed');
+  await page.waitForTimeout(300);
+  await shot('12-batch-dark');
   step('phone layout has no sideways scroll');
 
-  assert.deepEqual(problems, [], 'no console or page errors');
+  // The photo host in this test does not exist; that failed image request is expected.
+  const unexpected = problems.filter((p) => !/ERR_NAME_NOT_RESOLVED|photos\.invalid/.test(p));
+  assert.deepEqual(unexpected, [], 'no console or page errors');
   console.log('PASS');
 } catch (error) {
   await shot('zz-failure');

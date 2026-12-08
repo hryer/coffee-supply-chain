@@ -17,8 +17,10 @@
 		X-Frame-Options DENY
 		# Everything is self-hosted; the outside hosts are the Sepolia RPC and
 		# the Cloudflare Web Analytics beacon the zone adds to every page.
-		# data: images are the icons wallets announce over EIP-6963.
-		Content-Security-Policy "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; img-src 'self' data:; connect-src 'self' https://ethereum-sepolia-rpc.publicnode.com https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+		# data: images are the icons wallets announce over EIP-6963; https:
+		# images are the product photos farmers link on-chain (any host, or an
+		# IPFS gateway), which is why img-src cannot be an allowlist.
+		Content-Security-Policy "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; img-src 'self' data: https:; connect-src 'self' https://ethereum-sepolia-rpc.publicnode.com https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
 		-Server
 	}
 

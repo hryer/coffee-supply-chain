@@ -1,5 +1,5 @@
 {
-  "name": "kopitrace-website",
+  "name": "coffee-tracer-website",
   "private": true,
   "description": "Dev-only: the site itself is plain HTML/CSS/JS with no build step.",
   "type": "module",
