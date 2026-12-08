@@ -16,6 +16,15 @@ COPY js /srv/js
 COPY vendor /srv/vendor
 COPY assets /srv/assets
 
+# Cache busting. Cloudflare rewrites Cache-Control on css/js/images to a 4 hour
+# browser TTL, so a deploy used to leave visitors with new HTML and old styles
+# and scripts. Every local URL in the page gets a prefix derived from the file
+# contents (_v/<hash>/...), which Caddy strips again; a new deploy is a new URL.
+# Relative imports and url() inside js/ and css/ inherit the prefix by themselves.
+RUN V=$(cd /srv && find . -type f | sort | xargs cat | sha256sum | cut -c1-12) \
+ && sed -i -E "s#(src|href)=\"(css|js|assets|vendor)/#\1=\"_v/$V/\2/#g" /srv/index.html /srv/js/*.js \
+ && grep -q "_v/$V/js/app.js" /srv/index.html
+
 # Caddy state is throwaway (no TLS, admin off); keep it on the /tmp tmpfs so
 # the container only needs a writable /tmp under read_only.
 ENV XDG_CONFIG_HOME=/tmp/caddy/config XDG_DATA_HOME=/tmp/caddy/data

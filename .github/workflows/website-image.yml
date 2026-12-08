@@ -102,10 +102,17 @@ jobs:
             sleep 1
           done
           curl -fsS http://127.0.0.1:8080/healthz
-          curl -fsS http://127.0.0.1:8080/ | grep -q '<title>'
-          for f in js/app.js js/chain.js js/config.js css/styles.css vendor/ethers-6.13.5.umd.min.js assets/logo-mark.svg assets/og.png; do
+          curl -fsS http://127.0.0.1:8080/ > page.html
+          grep -q '<title>' page.html
+          # Every file the page links must load, under its versioned URL.
+          urls=$(grep -oE '(src|href)="_v/[^"]+"' page.html | cut -d'"' -f2)
+          [ "$(echo "$urls" | wc -l)" -ge 5 ] || { echo "page has no versioned URLs" >&2; exit 1; }
+          prefix=$(echo "$urls" | head -1 | cut -d/ -f1-2)
+          for f in $urls "$prefix/js/chain.js" "$prefix/js/config.js" assets/og.png; do
             curl -fsS -o /dev/null "http://127.0.0.1:8080/$f" || { echo "missing $f" >&2; exit 1; }
           done
+          curl -fsSI "http://127.0.0.1:8080/$prefix/js/app.js" | grep -qi '^cache-control:.*immutable'
+          curl -fsSI http://127.0.0.1:8080/ | grep -qi '^cache-control: no-cache'
           curl -fsSI http://127.0.0.1:8080/ | grep -qi '^content-security-policy:'
           docker logs web
       - uses: docker/login-action@v3
