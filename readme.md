@@ -49,7 +49,7 @@ the VPS polls for the new image and rolls it out (`hryer/vps-infra`, project
 
 `SupplyChain` inherits the four role contracts, so it is the only deployment the
 site needs. Batches 1001 to 1004 are seeded at different stages. Roles are
-handed out by existing holders (Workspace page, "Grant a role").
+handed out by existing holders (Roles & access page, "Grant a role").
 
 Redeploy with Foundry (no Truffle needed):
 
@@ -72,7 +72,8 @@ Known contract behaviour the site works around:
   contract's ETH to the owner; the contract and its batches stay.
 
 The Rinkeby deployment listed further down is historical: Rinkeby was shut down
-in 2023.
+in 2023. Every Sepolia transaction (deploy, role grants, seeded batches) is
+listed below it.
 
 # Project details [UML based]
 
@@ -166,3 +167,67 @@ truffle test
 * Ownable
     * TX : [0xa4a69288b6011e984dd763530346384d750ddd73151636f98802e4e3f78a9425](https://rinkeby.etherscan.io/tx/0xa4a69288b6011e984dd763530346384d750ddd73151636f98802e4e3f78a9425)
     * Contract Address : [0x385C5910e38D5638E9eaAfF938E7E8FE231D0462](https://rinkeby.etherscan.io/address/0x385C5910e38D5638E9eaAfF938E7E8FE231D0462)
+
+## Contract Creations ( Sepolia )
+
+Rinkeby was shut down in 2023, so the live demo runs on Sepolia. `SupplyChain`
+inherits `FarmerRole`, `DistributorRole`, `RetailerRole` and `ConsumerRole`, and
+ownership is built in, so one deployment replaces the six above.
+
+* SupplyChain
+    * TX : [0xf044f9d8c33ef9fde0b6d92ed5720dd478f810df9c7fd9ed6c00ae870a823df5](https://sepolia.etherscan.io/tx/0xf044f9d8c33ef9fde0b6d92ed5720dd478f810df9c7fd9ed6c00ae870a823df5)
+    * Contract Address : [0x21A12617bE4e039c03f54397A9Af26021bF8BD12](https://sepolia.etherscan.io/address/0x21A12617bE4e039c03f54397A9Af26021bF8BD12)
+    * Block : 12296937
+    * Deployer / owner : [0x038E7a00815FF49Aa2790a3eAEe20bFC0e36fa4C](https://sepolia.etherscan.io/address/0x038E7a00815FF49Aa2790a3eAEe20bFC0e36fa4C)
+    * Compiler : solc 0.8.4, optimizer on, 200 runs (deployed with Foundry `forge create`)
+    * Website : https://madlabs.tech/demo/coffee-supply-chain/
+
+### Role grants ( Sepolia )
+
+The deployer receives all four roles in the deploy transaction. The others were granted afterwards:
+
+* Distributor → seeded Distributor wallet [0x277B8418b3249Ab7294389F7d7614538E631512c](https://sepolia.etherscan.io/address/0x277B8418b3249Ab7294389F7d7614538E631512c)
+    * TX : [0x130c7162015e3a54a84633a90f2c3b20e58e5c087d66495d9f58be1d93abcfcc](https://sepolia.etherscan.io/tx/0x130c7162015e3a54a84633a90f2c3b20e58e5c087d66495d9f58be1d93abcfcc)
+* Retailer → seeded Retailer wallet [0xdC41f4214344d4086B7c0d82def2dC22cFb6C4ff](https://sepolia.etherscan.io/address/0xdC41f4214344d4086B7c0d82def2dC22cFb6C4ff)
+    * TX : [0x4d5537865298811fa9f8dc22a5442b6c1f93fd9ff721822662b9df85f07e36ae](https://sepolia.etherscan.io/tx/0x4d5537865298811fa9f8dc22a5442b6c1f93fd9ff721822662b9df85f07e36ae)
+* Consumer → seeded Consumer wallet [0x54d7d44405E80c7CcE50A958276273c4b6491992](https://sepolia.etherscan.io/address/0x54d7d44405E80c7CcE50A958276273c4b6491992)
+    * TX : [0xa64b446f53fa7dcfd1b83340d47006e757f3fe4c5ce88a3ed1abf9bc73a525b7](https://sepolia.etherscan.io/tx/0xa64b446f53fa7dcfd1b83340d47006e757f3fe4c5ce88a3ed1abf9bc73a525b7)
+* Farmer → demo wallet [0xCc389A3221654250b1Db5b387740322CF7D8da0d](https://sepolia.etherscan.io/address/0xCc389A3221654250b1Db5b387740322CF7D8da0d)
+    * TX : [0xb28739b00509d28b38bf308363ce6b8f0d64359b263cb1d8270b154c918d8d63](https://sepolia.etherscan.io/tx/0xb28739b00509d28b38bf308363ce6b8f0d64359b263cb1d8270b154c918d8d63)
+* Distributor → demo wallet [0xCc389A3221654250b1Db5b387740322CF7D8da0d](https://sepolia.etherscan.io/address/0xCc389A3221654250b1Db5b387740322CF7D8da0d)
+    * TX : [0xbf66d15a2828b5b9b581f027b350b96856dec6b1d606652ca8fe3a900fa176c6](https://sepolia.etherscan.io/tx/0xbf66d15a2828b5b9b581f027b350b96856dec6b1d606652ca8fe3a900fa176c6)
+* Retailer → demo wallet [0xCc389A3221654250b1Db5b387740322CF7D8da0d](https://sepolia.etherscan.io/address/0xCc389A3221654250b1Db5b387740322CF7D8da0d)
+    * TX : [0xfa3d6dea092475199e2a5da3de7dfa50cfaac68069e0383965e6a8a1a67c047d](https://sepolia.etherscan.io/tx/0xfa3d6dea092475199e2a5da3de7dfa50cfaac68069e0383965e6a8a1a67c047d)
+* Consumer → demo wallet [0xCc389A3221654250b1Db5b387740322CF7D8da0d](https://sepolia.etherscan.io/address/0xCc389A3221654250b1Db5b387740322CF7D8da0d)
+    * TX : [0x814ead962e20eb192f7caf7526816ff6c02291a7d9d8b095e13cab1ed0786452](https://sepolia.etherscan.io/tx/0x814ead962e20eb192f7caf7526816ff6c02291a7d9d8b095e13cab1ed0786452)
+
+### Seeded batches ( Sepolia )
+
+Four batches, left at different stages so every page of the site has data.
+
+* Batch 1001, now Purchased (journey complete)
+    * Harvested : [0xc41438e4d8235e1db496f186cec9cfd133c2db1a88ff6c5135a620eea722c3a6](https://sepolia.etherscan.io/tx/0xc41438e4d8235e1db496f186cec9cfd133c2db1a88ff6c5135a620eea722c3a6)
+    * Processed : [0x888ae3707f18794f75f31463891154038ac39a367a78916277a8a70fd3999ab5](https://sepolia.etherscan.io/tx/0x888ae3707f18794f75f31463891154038ac39a367a78916277a8a70fd3999ab5)
+    * Packed : [0xcf40e1ee58e45c63895191dc69aad2d23a8340cd49b91fd979d27f830365e255](https://sepolia.etherscan.io/tx/0xcf40e1ee58e45c63895191dc69aad2d23a8340cd49b91fd979d27f830365e255)
+    * For sale : [0x10567ba9f27794a15eb18f1a2970e9b38261e98b7c887ea362c3458ef6bb2d55](https://sepolia.etherscan.io/tx/0x10567ba9f27794a15eb18f1a2970e9b38261e98b7c887ea362c3458ef6bb2d55)
+    * Sold : [0x3a3f18310c0d89122506b5d99c2a79a49c941f5a642078dc4c940dd5ecb36278](https://sepolia.etherscan.io/tx/0x3a3f18310c0d89122506b5d99c2a79a49c941f5a642078dc4c940dd5ecb36278)
+    * Shipped : [0x254017b4e74756558c9ccbfd927e824a758252be65b3f1b5fad01cc972649fa9](https://sepolia.etherscan.io/tx/0x254017b4e74756558c9ccbfd927e824a758252be65b3f1b5fad01cc972649fa9)
+    * Received : [0x6629c26c70507ae54140d7be791341d04cc4a0d1303b7fd09ae10a31592635b4](https://sepolia.etherscan.io/tx/0x6629c26c70507ae54140d7be791341d04cc4a0d1303b7fd09ae10a31592635b4)
+    * Purchased : [0x595e33b0f1556bf0abf08c94c3f46bd7451b2eac8f69965516525d178b9bac95](https://sepolia.etherscan.io/tx/0x595e33b0f1556bf0abf08c94c3f46bd7451b2eac8f69965516525d178b9bac95)
+
+* Batch 1002, now Shipped
+    * Harvested : [0x151072c0af971dc429c3dd856668ffcd15ac1f6cbe08b627afdc6bf4994d7317](https://sepolia.etherscan.io/tx/0x151072c0af971dc429c3dd856668ffcd15ac1f6cbe08b627afdc6bf4994d7317)
+    * Processed : [0x03cea7d2f04089ab0ecf3d39b552f99f5db5ff18ef2eee9a866205574793cb9f](https://sepolia.etherscan.io/tx/0x03cea7d2f04089ab0ecf3d39b552f99f5db5ff18ef2eee9a866205574793cb9f)
+    * Packed : [0xae9d3014a271cc755a1bd3c80dd488d511fbc419f40ed80cc0b844c944d6f5be](https://sepolia.etherscan.io/tx/0xae9d3014a271cc755a1bd3c80dd488d511fbc419f40ed80cc0b844c944d6f5be)
+    * For sale : [0x72edb7fd3e39990dcd7e85791ce34c6322d3d5e6656e6221e49d82c14d9a8b50](https://sepolia.etherscan.io/tx/0x72edb7fd3e39990dcd7e85791ce34c6322d3d5e6656e6221e49d82c14d9a8b50)
+    * Sold : [0x5c93dd7b25654648faa4c921886de17c9d3fdb753d1b61ebe4bb9cbd4b42c2be](https://sepolia.etherscan.io/tx/0x5c93dd7b25654648faa4c921886de17c9d3fdb753d1b61ebe4bb9cbd4b42c2be)
+    * Shipped : [0xcbb9c4e60649e2b93813eb05a9eeb050ac7a8ff5b531306147126c7ade79cfe7](https://sepolia.etherscan.io/tx/0xcbb9c4e60649e2b93813eb05a9eeb050ac7a8ff5b531306147126c7ade79cfe7)
+
+* Batch 1003, now For sale
+    * Harvested : [0x9a985c7f420d5c245ca3c3afb2d21d12e6e3c9c948b11fe6cc85443621d69f8d](https://sepolia.etherscan.io/tx/0x9a985c7f420d5c245ca3c3afb2d21d12e6e3c9c948b11fe6cc85443621d69f8d)
+    * Processed : [0x6965941df71dc218cc060e89e01c3afc7989aad6a659f38131c1bd6ac0021afe](https://sepolia.etherscan.io/tx/0x6965941df71dc218cc060e89e01c3afc7989aad6a659f38131c1bd6ac0021afe)
+    * Packed : [0x0ab6fb309337f48da5e0d21d6cb775b34d6b96bdd36b3f22c6a472d713c79c4d](https://sepolia.etherscan.io/tx/0x0ab6fb309337f48da5e0d21d6cb775b34d6b96bdd36b3f22c6a472d713c79c4d)
+    * For sale : [0x457a4deeeabacee78228fb6a618dc658c3c31d55c54ec4596281db1ec320a400](https://sepolia.etherscan.io/tx/0x457a4deeeabacee78228fb6a618dc658c3c31d55c54ec4596281db1ec320a400)
+
+* Batch 1004, now Harvested
+    * Harvested : [0xb9e23f06b6436cafbe0984aa54ac33eaa98f6f5a6bdb721c307c1e4623e432d8](https://sepolia.etherscan.io/tx/0xb9e23f06b6436cafbe0984aa54ac33eaa98f6f5a6bdb721c307c1e4623e432d8)
