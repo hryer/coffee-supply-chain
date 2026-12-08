@@ -378,15 +378,28 @@ export async function switchChain() {
 
 // Sends one contract call from the connected wallet and waits for it to be
 // mined. `onSubmitted(hash)` fires once the wallet has signed.
+// A receipt means the transaction is in a block, which is all we wait for.
+// Polled on our own RPC: wallet RPCs can lag or rate-limit, and ethers'
+// waitForTransaction can sit out one more block when its cached block number
+// is older than the receipt (forever on a chain with no other traffic).
+async function waitForReceipt(hash, timeout = 180_000) {
+  const deadline = Date.now() + timeout;
+  for (;;) {
+    const receipt = await readProvider.getTransactionReceipt(hash).catch(() => null);
+    if (receipt) return receipt;
+    if (Date.now() > deadline) throw new Error('The network has not confirmed this yet. Check the transaction link before trying again.');
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+  }
+}
+
 export async function send(fn, args, { value, onSubmitted } = {}) {
   if (!wallet.account) throw new Error('Connect a wallet first.');
   if (!onRightChain()) throw new Error(`Switch your wallet to ${CONFIG.chainName} first.`);
   const signer = await new ethers.BrowserProvider(wallet.provider, CONFIG.chainId).getSigner(wallet.account);
   const tx = await reader.connect(signer)[fn](...args, value === undefined ? {} : { value });
   onSubmitted?.(tx.hash);
-  // Wait on our own RPC: wallet RPCs can lag or rate-limit receipt polling.
-  const receipt = await readProvider.waitForTransaction(tx.hash, 1, 180_000);
-  if (!receipt || receipt.status !== 1) throw new Error('The transaction was mined but failed. Nothing changed.');
+  const receipt = await waitForReceipt(tx.hash);
+  if (receipt.status !== 1) throw new Error('The transaction was mined but failed. Nothing changed.');
   rememberReceipt(receipt);
   pinned = { block: receipt.blockNumber, until: Date.now() + 20_000 };
   return receipt;
