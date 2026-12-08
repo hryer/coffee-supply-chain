@@ -15,9 +15,10 @@
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
 		X-Frame-Options DENY
-		# Everything is self-hosted; the only outside host is the Sepolia RPC.
+		# Everything is self-hosted; the outside hosts are the Sepolia RPC and
+		# the Cloudflare Web Analytics beacon the zone adds to every page.
 		# data: images are the icons wallets announce over EIP-6963.
-		Content-Security-Policy "default-src 'self'; img-src 'self' data:; connect-src 'self' https://ethereum-sepolia-rpc.publicnode.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+		Content-Security-Policy "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; img-src 'self' data:; connect-src 'self' https://ethereum-sepolia-rpc.publicnode.com https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
 		-Server
 	}
 
