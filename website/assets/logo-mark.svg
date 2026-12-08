@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Coffee Tracer">
-  <rect width="64" height="64" rx="18" fill="#B23F25"/>
-  <ellipse cx="32" cy="32" rx="17" ry="23" transform="rotate(32 32 32)" fill="#F6EEE1"/>
-  <path d="M20.500 14.500C35 23 26 40 43.500 49.500" fill="none" stroke="#B23F25" stroke-width="4" stroke-linecap="round"/>
-  <circle cx="20.500" cy="14.500" r="4.500" fill="#2F6240" stroke="#F6EEE1" stroke-width="2"/>
-  <circle cx="32" cy="32" r="3.600" fill="#B23F25" stroke="#F6EEE1" stroke-width="2"/>
-  <circle cx="43.500" cy="49.500" r="4.500" fill="#24160F" stroke="#F6EEE1" stroke-width="2"/>
+  <rect width="64" height="64" rx="18" fill="#1F5C3A"/>
+  <ellipse cx="32" cy="32" rx="17" ry="23" transform="rotate(32 32 32)" fill="#F6FAF6"/>
+  <path d="M20.500 14.500C35 23 26 40 43.500 49.500" fill="none" stroke="#1F5C3A" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="20.500" cy="14.500" r="4.500" fill="#EBC25C" stroke="#F6FAF6" stroke-width="2"/>
+  <circle cx="32" cy="32" r="3.600" fill="#1F5C3A" stroke="#F6FAF6" stroke-width="2"/>
+  <circle cx="43.500" cy="49.500" r="4.500" fill="#0F2218" stroke="#F6FAF6" stroke-width="2"/>
 </svg>

@@ -10,28 +10,28 @@
 
 :root {
   color-scheme: light dark;
-  --bg: #f4f3ef;
+  --bg: #f6f8f6;
   --surface: #ffffff;
-  --surface-2: #f0eee9;
-  --ink: #1d1a16;
-  --ink-2: #645e55;
-  --line: #e3dfd6;
-  --line-strong: #c9c3b7;
-  --accent: #b23f25;
+  --surface-2: #eef2ef;
+  --ink: #101a14;
+  --ink-2: #56635b;
+  --line: #e1e7e3;
+  --line-strong: #c2ccc6;
+  --accent: #1f5c3a;
   --accent-ink: #ffffff;
-  --accent-soft: #f8e3dc;
-  --farmer: #23683c;
-  --farmer-soft: #dcefdf;
-  --distributor: #8a5a00;
-  --distributor-soft: #f8e9c2;
-  --retailer: #2f55b0;
-  --retailer-soft: #e0e8fb;
-  --consumer: #6b3fa0;
-  --consumer-soft: #ece2f8;
-  --danger: #a3271b;
-  --danger-soft: #fbe3df;
-  --shadow: 0 1px 2px rgb(29 26 22 / 6%);
-  --shadow-pop: 0 12px 40px rgb(29 26 22 / 18%);
+  --accent-soft: #e0f0e6;
+  --farmer: #1f6b43;
+  --farmer-soft: #ddf0e3;
+  --distributor: #855b00;
+  --distributor-soft: #f7ecc8;
+  --retailer: #1f5d8c;
+  --retailer-soft: #deecf7;
+  --consumer: #6c4690;
+  --consumer-soft: #ede4f6;
+  --danger: #b3261e;
+  --danger-soft: #fbe4e1;
+  --shadow: 0 1px 2px rgb(16 26 20 / 6%);
+  --shadow-pop: 0 12px 40px rgb(16 26 20 / 18%);
   --radius: 12px;
   --sidebar: 232px;
   --display: "Fraunces", Georgia, serif;
@@ -41,24 +41,24 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #131210;
-    --surface: #1d1b18;
-    --surface-2: #282521;
-    --ink: #f1eee8;
-    --ink-2: #aba498;
-    --line: #322f2a;
-    --line-strong: #4a463f;
-    --accent: #ee8a69;
-    --accent-ink: #1a0f0b;
-    --accent-soft: #46261c;
-    --farmer: #86d29c;
-    --farmer-soft: #1d3a26;
-    --distributor: #ecc061;
-    --distributor-soft: #3d3114;
-    --retailer: #9db8ff;
-    --retailer-soft: #1f2c52;
-    --consumer: #cdaaf5;
-    --consumer-soft: #33234b;
+    --bg: #0e1411;
+    --surface: #161d19;
+    --surface-2: #202a24;
+    --ink: #e9f0eb;
+    --ink-2: #9daba3;
+    --line: #27322c;
+    --line-strong: #3e4c44;
+    --accent: #6fcf97;
+    --accent-ink: #06200f;
+    --accent-soft: #173524;
+    --farmer: #7fd6a0;
+    --farmer-soft: #173524;
+    --distributor: #e6c26a;
+    --distributor-soft: #3a3013;
+    --retailer: #8fc4ee;
+    --retailer-soft: #172f44;
+    --consumer: #c9a9ee;
+    --consumer-soft: #30224a;
     --danger: #ff9d8f;
     --danger-soft: #4a211c;
     --shadow: 0 1px 2px rgb(0 0 0 / 40%);
@@ -340,7 +340,7 @@ input[aria-invalid="true"] { border-color: var(--danger); box-shadow: 0 0 0 1px 
 
 /* ---------- wallet dialog ---------- */
 dialog { width: min(25rem, calc(100% - 2rem)); padding: 1.15rem; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-pop); }
-dialog::backdrop { background: rgb(15 12 9 / 55%); }
+dialog::backdrop { background: rgb(8 14 11 / 55%); }
 .dialog-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: .6rem; }
 .dialog-head h2 { font-size: 1.2rem; }
 #wallet-dialog-body { display: grid; gap: .7rem; }
