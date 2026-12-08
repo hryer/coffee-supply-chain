@@ -1,0 +1,35 @@
+# In-container file server. TLS and the public /demo/coffee-supply-chain prefix
+# belong to the edge Caddy on the box, which strips the prefix before proxying
+# here; the site uses relative URLs only, so it works at any path.
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:8080 {
+	root * /srv
+	encode gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		# Everything is self-hosted; the only outside host is the Sepolia RPC.
+		# data: images are the icons wallets announce over EIP-6963.
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; connect-src 'self' https://ethereum-sepolia-rpc.publicnode.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+		-Server
+	}
+
+	# Versioned or never-changing files.
+	@frozen path /vendor/* /assets/fonts/*
+	header @frozen Cache-Control "public, max-age=31536000, immutable"
+	# Everything else has a stable name: revalidate, so a deploy shows at once.
+	@live not path /vendor/* /assets/fonts/*
+	header @live Cache-Control "no-cache"
+
+	@health path /healthz
+	respond @health "ok" 200
+
+	file_server
+}
