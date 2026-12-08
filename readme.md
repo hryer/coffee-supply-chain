@@ -1,4 +1,71 @@
-# Projects Details [UML BASED]
+# Coffee supply chain
+
+A coffee batch tracked from harvest to cup on Ethereum. Four roles (farmer,
+distributor, retailer, consumer) each sign their steps on the `SupplyChain`
+contract; anyone can trace a batch by its UPC.
+
+**Live demo:** https://madlabs.tech/demo/coffee-supply-chain/ (Sepolia testnet)
+
+## Website (`website/`)
+
+Plain HTML, CSS and JS, no build step. Reads go to a public Sepolia RPC, writes
+go through the visitor's wallet (EIP-6963 discovery, MetaMask and friends).
+
+```
+cd website
+npm start            # serves http://localhost:8080
+```
+
+- `js/config.js`: chain, RPC, contract address and deploy block. The only file to
+  edit after redeploying the contract.
+- `js/chain.js`: all blockchain access. `js/app.js`: pages and interactions.
+- `vendor/`: ethers v6, self-hosted. `assets/`: logo, illustrations, font.
+- `tests/e2e.mjs`: walks a batch through all eight stages in a real browser
+  against a local chain. Needs [Foundry](https://getfoundry.sh):
+
+```
+anvil --port 8546 &
+cd website && npm install && npx playwright install chromium && npm test
+```
+
+Deploy: a push to `main` that touches `website/` builds
+`ghcr.io/hryer/coffee-supply-chain-web` (`.github/workflows/website-image.yml`);
+the VPS polls for the new image and rolls it out (`hryer/vps-infra`, project
+`coffee-supply-chain`).
+
+## Contract on Sepolia
+
+| | |
+|---|---|
+| SupplyChain | [0x21A12617bE4e039c03f54397A9Af26021bF8BD12](https://sepolia.etherscan.io/address/0x21A12617bE4e039c03f54397A9Af26021bF8BD12) |
+| Deploy tx | [0xf044f9d8…823df5](https://sepolia.etherscan.io/tx/0xf044f9d8c33ef9fde0b6d92ed5720dd478f810df9c7fd9ed6c00ae870a823df5) (block 12296937) |
+| Compiler | solc 0.8.4, optimizer 200 runs |
+
+`SupplyChain` inherits the four role contracts, so it is the only deployment the
+site needs. Batches 1001 to 1004 are seeded at different stages. Roles are
+handed out by existing holders (Workspace page, "Grant a role").
+
+Redeploy with Foundry (no Truffle needed):
+
+```
+forge create contracts/coffeebase/SupplyChain.sol:SupplyChain --contracts contracts \
+  --use 0.8.4 --optimize --optimizer-runs 200 --rpc-url <sepolia rpc> --private-key <key> --broadcast
+```
+
+Known contract behaviour the site works around:
+
+- `buyItem` sends anything paid above the price to the zero address (the refund
+  targets `consumerID`, which is unset at that stage). The site always pays the
+  exact price.
+- `harvestItem` has no access check and overwrites an existing UPC. The site
+  only offers it to farmers and refuses a UPC that is already in use.
+- `productImage` is stored by `addProductImage` but no getter returns it, so the
+  site does not show images.
+
+The Rinkeby deployment listed further down is historical: Rinkeby was shut down
+in 2023.
+
+# Project details [UML based]
 
 ## Activity Diagram
 ![](/designArchitecture/activity_diagram.png)

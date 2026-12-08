@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kopitrace · Coffee traced from farm to cup</title>
+  <meta name="description" content="Trace a coffee batch from harvest to cup. Every step is signed by the farmer, distributor, retailer and consumer on the Ethereum Sepolia testnet.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f6eee1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1b120d" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Kopitrace · Coffee traced from farm to cup">
+  <meta property="og:description" content="Every step of a coffee batch, signed on Ethereum by the hands it passed through.">
+  <meta property="og:url" content="https://madlabs.tech/demo/coffee-supply-chain/">
+  <meta property="og:image" content="https://madlabs.tech/demo/coffee-supply-chain/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/logo-mark.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/fraunces-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip" href="#view">Skip to content</a>
+
+  <svg xmlns="http://www.w3.org/2000/svg" class="sprite" width="0" height="0" aria-hidden="true">
+    <!-- Stage icons -->
+    <symbol id="i-cherry" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="8" cy="16" r="4"/><circle cx="16.5" cy="17" r="3.5"/><path d="M8 12c0-4 3-7 8-8M16.5 13.5C16 9 16 6 16 4"/><path d="M16 4c2-1.5 4-1 5 .5-1.5 1.5-3.5 1.5-5-.5Z"/>
+    </symbol>
+    <symbol id="i-mill" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 4h14l-3 6H8L5 4Z"/><path d="M9 10v3h6v-3"/><path d="M6 20c2-2.5 4-2.5 6 0 2-2.5 4-2.5 6 0"/><path d="M12 13v3"/>
+    </symbol>
+    <symbol id="i-sack" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M8 4h8l-1.5 3.500C18 9.5 19.5 13 19.5 16c0 3-2 4.5-7.5 4.500S4.5 19 4.5 16c0-3 1.5-6.5 5-8.500L8 4Z"/><path d="M9.5 7.500h5"/><ellipse cx="12" cy="14.5" rx="2" ry="2.8" transform="rotate(25 12 14.5)"/>
+    </symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3.5 12.500V4.500h8l9 9-8 8-9-9Z"/><circle cx="8" cy="9" r="1.3"/>
+    </symbol>
+    <symbol id="i-coin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="8.5"/><path d="M12 6.5 8.5 12l3.5 2 3.5-2L12 6.500Z"/><path d="M8.5 13.5 12 18l3.5-4.5"/>
+    </symbol>
+    <symbol id="i-truck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2.5 6.500h11v10h-11z"/><path d="M13.5 10h4l3.5 3.500v3h-7.5"/><circle cx="7" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/>
+    </symbol>
+    <symbol id="i-shop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 9.500V20h16V9.5"/><path d="M3 9.5 5 4h14l2 5.500c0 1.4-1.3 2.5-3 2.500s-3-1.1-3-2.500c0 1.4-1.3 2.5-3 2.500s-3-1.1-3-2.500C9 10.9 7.7 12 6 12s-3-1.1-3-2.500Z"/><path d="M10 20v-5h4v5"/>
+    </symbol>
+    <symbol id="i-cup" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4.5 10h12v4.500a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5V10Z"/><path d="M16.5 11.500h1.500a2.5 2.5 0 0 1 0 5h-2"/><path d="M8 3.500c-1 1.2 1 2 0 3.500M12.5 3.500c-1 1.2 1 2 0 3.5"/>
+    </symbol>
+    <!-- Role icons -->
+    <symbol id="i-role-farmer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2.5 10.500c3 1.6 16 1.6 19 0"/><path d="M7 10c0-4 2-6.5 5-6.500s5 2.5 5 6.5"/><path d="M8 12.500a4 4 0 0 0 8 0"/><path d="M5 21c.500-3.5 3-5 7-5s6.5 1.5 7 5"/>
+    </symbol>
+    <symbol id="i-role-distributor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2.5 6.500h11v10h-11z"/><path d="M13.5 10h4l3.5 3.500v3h-7.5"/><circle cx="7" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/><path d="M5.5 10h5M5.5 13h3"/>
+    </symbol>
+    <symbol id="i-role-retailer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 9.500V20h16V9.5"/><path d="M3 9.5 5 4h14l2 5.500c0 1.4-1.3 2.5-3 2.500s-3-1.1-3-2.500c0 1.4-1.3 2.5-3 2.500s-3-1.1-3-2.500C9 10.9 7.7 12 6 12s-3-1.1-3-2.500Z"/><path d="M7.5 15.500h4v4.500M14.5 15.500h2.5"/>
+    </symbol>
+    <symbol id="i-role-consumer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="9" cy="7" r="3.5"/><path d="M2.5 20.500c.500-4 3-6 6.5-6 1.2 0 2.3.200 3.2.700"/><path d="M14 14.500h6.500v2.500a3.2 3.2 0 0 1-6.5 0v-2.500Z"/><path d="M20.5 15.500h.700a1.3 1.3 0 0 1 0 2.600h-.900"/><path d="M17.2 10.500c-.700.9.700 1.4 0 2.3"/>
+    </symbol>
+    <!-- Interface icons -->
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5.5 12.5 4.2 4.2 8.8-9.4"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.500v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4.500h5.500V10M19.5 4.5 11 13M17.5 13.500v4a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h4"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s6.5-5.8 6.5-11a6.5 6.5 0 0 0-13 0c0 5.2 6.5 11 6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.700l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.700l1-1"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4.5"/><path d="m11.5 12 8-8M16 7.500l3 3M13.5 10l2 2"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.500V17a2.5 2.5 0 0 0 2.5 2.500h13V9.500H6a2 2 0 0 1 0-4h11.500v4"/><circle cx="15.8" cy="14.5" r="1.1"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  </svg>
+
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="#/" aria-label="Kopitrace home">
+        <img src="assets/logo-mark.svg" alt="" width="34" height="34">
+        <span>Kopitrace</span>
+      </a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="#/" data-nav="home">Trace</a>
+        <a href="#/batches" data-nav="batches">Batches</a>
+        <a href="#/workspace" data-nav="workspace">Workspace</a>
+      </nav>
+      <div class="header-end">
+        <span class="chain-chip" title="This site reads and writes the Ethereum Sepolia test network. Nothing here has real-world value."><span class="dot" aria-hidden="true"></span>Sepolia testnet</span>
+        <button type="button" id="wallet-button" class="btn btn-primary" data-action="open-wallet">Connect wallet</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="view" class="wrap" tabindex="-1"></main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-row">
+      <p><img src="assets/logo-mark.svg" alt="" width="22" height="22"> Kopitrace · a supply-chain demo on the Sepolia test network. No real funds, no real coffee.</p>
+      <p>Contract <a id="contract-link" href="#" target="_blank" rel="noopener"></a> · <a href="https://github.com/hryer/coffee-supply-chain" target="_blank" rel="noopener">Source</a></p>
+    </div>
+  </footer>
+
+  <dialog id="wallet-dialog" aria-labelledby="wallet-dialog-title">
+    <div class="dialog-head">
+      <h2 id="wallet-dialog-title">Connect a wallet</h2>
+      <button type="button" class="icon-button" data-action="close-wallet" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <div id="wallet-dialog-body"></div>
+  </dialog>
+
+  <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+
+  <noscript><p class="wrap notice">Kopitrace reads batch data from the blockchain in your browser, so it needs JavaScript turned on.</p></noscript>
+
+  <script src="vendor/ethers-6.13.5.umd.min.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "kopitrace-website",
+  "private": true,
+  "description": "Dev-only: the site itself is plain HTML/CSS/JS with no build step.",
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "test": "node tests/e2e.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.65.2"
+  }
+}
