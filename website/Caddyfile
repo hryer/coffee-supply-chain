@@ -24,11 +24,14 @@
 		-Server
 	}
 
-	# Versioned or never-changing files.
-	@frozen path /vendor/* /assets/fonts/*
-	header @frozen Cache-Control "public, max-age=31536000, immutable"
-	# Everything else has a stable name: revalidate, so a deploy shows at once.
-	@live not path /vendor/* /assets/fonts/*
+	# Every deploy gives css, js and images a new /_v/<hash>/ URL (see the
+	# Dockerfile), so those can be kept forever; the prefix is stripped here.
+	@versioned path_regexp versioned ^/_v/[^/]+(/.*)$
+	header @versioned Cache-Control "public, max-age=31536000, immutable"
+	rewrite @versioned {re.versioned.1}
+	# Everything else (the page itself, the social image) has a stable name:
+	# revalidate, so a deploy shows at once.
+	@live not path /_v/*
 	header @live Cache-Control "no-cache"
 
 	@health path /healthz
