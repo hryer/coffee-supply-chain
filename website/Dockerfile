@@ -1,4 +1,4 @@
-# Static file server for the Kopitrace demo (no backend, no build step).
+# Static file server for the Coffee Tracer demo (no backend, no build step).
 # Shape follows the other madlabs.tech/demo apps: one service `web` on :8080
 # with /healthz, runnable under read_only + cap_drop ALL (hryer/vps-infra).
 FROM caddy:2.11.4-alpine

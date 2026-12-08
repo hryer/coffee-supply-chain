@@ -1,40 +1,122 @@
-# Builds and pushes the website/ demo image to GHCR. The VPS never builds: it
-# resolves the moving `:main` tag to a git SHA through the
-# org.opencontainers.image.revision label, then pins that SHA (hryer/vps-infra,
-# project `coffee-supply-chain`).
+# Tests the website/ demo, then builds and pushes its image to GHCR.
+#
+#   pull request  -> test + image build with a smoke test (nothing is pushed)
+#   push to main  -> test, build, smoke test, push
+#
+# The VPS never builds: it resolves the moving `:main` tag to a git SHA through
+# the org.opencontainers.image.revision label, then pins that SHA
+# (hryer/vps-infra, project `coffee-supply-chain`). A red test or a failed
+# smoke test therefore means nothing new reaches the box.
 name: Website image
 
 on:
   push:
     branches: [main]
-    paths: ['website/**', '.github/workflows/website-image.yml']
+    paths: ['website/**', 'contracts/**', '.github/workflows/website-image.yml']
+  pull_request:
+    paths: ['website/**', 'contracts/**', '.github/workflows/website-image.yml']
   workflow_dispatch:
+
+# One run per branch; a newer push to a PR replaces the older run. Runs on main
+# are never cancelled, so every merged commit gets its own image.
+concurrency:
+  group: website-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
-  packages: write
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/coffee-supply-chain-web
 
 jobs:
-  build:
+  test:
+    name: End-to-end test
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v4
+      - uses: foundry-rs/foundry-toolchain@v1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Start a local chain
+        run: |
+          anvil --port 8546 --silent &
+          for i in $(seq 1 30); do
+            cast block-number --rpc-url http://127.0.0.1:8546 >/dev/null 2>&1 && exit 0
+            sleep 1
+          done
+          echo "anvil did not start" >&2
+          exit 1
+      - run: npm test
+        env:
+          SHOTS: ${{ runner.temp }}/shots
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
+          retention-days: 7
+
+  build:
+    name: Build image
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
+      - name: Build
+        uses: docker/build-push-action@v6
         with:
           context: website
           platforms: linux/amd64
-          push: true
-          tags: |
-            ghcr.io/${{ github.repository_owner }}/coffee-supply-chain-web:${{ github.sha }}
-            ghcr.io/${{ github.repository_owner }}/coffee-supply-chain-web:main
+          load: true
+          tags: ${{ env.IMAGE }}:${{ github.sha }}
           labels: |
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
           cache-from: type=gha,scope=coffee-supply-chain-web
           cache-to: type=gha,mode=max,scope=coffee-supply-chain-web
+      # Same hardening the VPS runs it with, so a file the server cannot read
+      # or a write outside /tmp fails here instead of on the box.
+      - name: Smoke test the image
+        run: |
+          docker run -d --name web -p 8080:8080 --read-only --tmpfs /tmp \
+            --cap-drop ALL --security-opt no-new-privileges "$IMAGE:$GITHUB_SHA"
+          for i in $(seq 1 20); do
+            curl -fsS http://127.0.0.1:8080/healthz >/dev/null 2>&1 && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8080/healthz
+          curl -fsS http://127.0.0.1:8080/ | grep -q '<title>'
+          for f in js/app.js js/chain.js js/config.js css/styles.css vendor/ethers-6.13.5.umd.min.js assets/logo-mark.svg assets/og.png; do
+            curl -fsS -o /dev/null "http://127.0.0.1:8080/$f" || { echo "missing $f" >&2; exit 1; }
+          done
+          curl -fsSI http://127.0.0.1:8080/ | grep -qi '^content-security-policy:'
+          docker logs web
+      - uses: docker/login-action@v3
+        if: github.event_name != 'pull_request'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push
+        if: github.event_name != 'pull_request'
+        run: |
+          docker tag "$IMAGE:$GITHUB_SHA" "$IMAGE:main"
+          docker push "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:main"

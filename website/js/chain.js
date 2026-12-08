@@ -23,6 +23,12 @@ const ABI = [
   'function addDistributor(address)',
   'function addRetailer(address)',
   'function addConsumer(address)',
+  'function renounceFarmer()',
+  'function renounceDistributor()',
+  'function renounceRetailer()',
+  'function renounceConsumer()',
+  'function addProductImage(uint256 upc, string productImage)',
+  'function kill()',
   'event Harvested(uint256 upc)',
   'event Processed(uint256 upc)',
   'event Packed(uint256 upc)',
@@ -31,6 +37,7 @@ const ABI = [
   'event Shipped(uint256 upc)',
   'event Received(uint256 upc)',
   'event Purchased(uint256 upc)',
+  'event SavedImage(uint256 upc)',
 ];
 
 // The contract's State enum, in order. `role` and `fn` say who moves a batch
@@ -45,15 +52,18 @@ export const STAGES = [
   { name: 'Received', role: 'retailer', fn: 'receiveItem', verb: 'Confirm receipt', icon: 'shop', blurb: 'The retailer takes delivery.' },
   { name: 'Purchased', role: 'consumer', fn: 'purchaseItem', verb: 'Purchase', icon: 'cup', blurb: 'In the hands of the drinker.' },
 ];
-const STAGE_BY_EVENT = Object.fromEntries(
-  ['Harvested', 'Processed', 'Packed', 'ForSale', 'Sold', 'Shipped', 'Received', 'Purchased'].map((e, i) => [e, i]),
-);
+// Event name -> stage index. SavedImage is not a stage: it gets IMAGE.
+export const IMAGE = -1;
+const STAGE_BY_EVENT = {
+  ...Object.fromEntries(['Harvested', 'Processed', 'Packed', 'ForSale', 'Sold', 'Shipped', 'Received', 'Purchased'].map((e, i) => [e, i])),
+  SavedImage: IMAGE,
+};
 
 export const ROLES = {
-  farmer: { label: 'Farmer', check: 'isFarmer', add: 'addFarmer' },
-  distributor: { label: 'Distributor', check: 'isDistributor', add: 'addDistributor' },
-  retailer: { label: 'Retailer', check: 'isRetailer', add: 'addRetailer' },
-  consumer: { label: 'Consumer', check: 'isConsumer', add: 'addConsumer' },
+  farmer: { label: 'Farmer', check: 'isFarmer', add: 'addFarmer', renounce: 'renounceFarmer' },
+  distributor: { label: 'Distributor', check: 'isDistributor', add: 'addDistributor', renounce: 'renounceDistributor' },
+  retailer: { label: 'Retailer', check: 'isRetailer', add: 'addRetailer', renounce: 'renounceRetailer' },
+  consumer: { label: 'Consumer', check: 'isConsumer', add: 'addConsumer', renounce: 'renounceConsumer' },
 };
 
 const readProvider = new ethers.JsonRpcProvider(CONFIG.rpcUrl, CONFIG.chainId, { staticNetwork: true });
@@ -115,6 +125,48 @@ export async function getRoles(account) {
 
 export const getBalance = (account) => readProvider.getBalance(account);
 
+// The deployer, who alone can call kill(). `contractOwner` has no getter, so
+// read its storage slot: the four role sets take slots 0-3, the owner slot 4.
+let owner = null;
+export async function getOwner() {
+  owner ??= ethers.getAddress(ethers.dataSlice(await readProvider.getStorage(CONFIG.contract, 4), 12));
+  return owner;
+}
+
+// The picture a farmer attached with addProductImage, as a URL safe to put in
+// an <img>, or null. The contract stores the link but has no getter for it, so
+// it is read back from the calldata of the batch's latest SavedImage transaction.
+const imageByTx = new Map();
+export async function getImage(journey) {
+  const saved = journey.filter((e) => e.stage === IMAGE).at(-1);
+  if (!saved) return null;
+  if (!imageByTx.has(saved.tx)) {
+    const tx = await readProvider.getTransaction(saved.tx);
+    let link = null;
+    try {
+      const call = reader.interface.parseTransaction({ data: tx.data });
+      if (call?.name === 'addProductImage') link = call.args.productImage;
+    } catch {
+      // sent through another contract: the link is not recoverable from here
+    }
+    imageByTx.set(saved.tx, toImageUrl(link));
+  }
+  return imageByTx.get(saved.tx);
+}
+
+// Accepts https:// and ipfs:// links only; anything else (javascript:, data:, http:) is refused.
+export function toImageUrl(link) {
+  const text = String(link ?? '').trim();
+  const ipfs = /^ipfs:\/\/(?:ipfs\/)?([A-Za-z0-9]{46,100}(?:\/[\w.\-/%]*)?)$/.exec(text);
+  if (ipfs) return `https://ipfs.io/ipfs/${ipfs[1]}`;
+  try {
+    const url = new URL(text);
+    return url.protocol === 'https:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 const blockTimes = new Map();
 export async function getBlockTime(blockNumber) {
   if (!blockTimes.has(blockNumber)) {
@@ -131,7 +183,7 @@ export async function getBlockTime(blockNumber) {
 // localStorage, so only new blocks are scanned per visit. A first visit costs
 // (blocks since deploy / logChunk) requests; move to an indexer (The Graph,
 // Ponder) once that passes ~100 requests, i.e. about 18 months of Sepolia.
-const cacheKey = `kopitrace:events:${CONFIG.chainId}:${CONFIG.contract}`;
+const cacheKey = `coffeetracer:events:v2:${CONFIG.chainId}:${CONFIG.contract}`;
 let eventState = loadEventCache();
 let scanning = null;
 
@@ -188,10 +240,12 @@ function rememberReceipt(receipt) {
 export function summarizeBatches(events) {
   const byUpc = new Map();
   for (const e of events) {
-    const entry = byUpc.get(e.upc) ?? { upc: e.upc, firstBlock: e.block };
+    const entry = byUpc.get(e.upc) ?? { upc: e.upc, firstBlock: e.block, lastBlock: e.block };
     // A re-harvest overwrites the item on-chain, so it restarts the journey here too.
+    if (e.stage === IMAGE) continue;
     if (e.stage === 0) entry.firstBlock = e.block;
     entry.stage = e.stage;
+    entry.lastBlock = e.block;
     byUpc.set(e.upc, entry);
   }
   return [...byUpc.values()].sort((a, b) => b.firstBlock - a.firstBlock || Number(BigInt(b.upc) - BigInt(a.upc)));
@@ -225,7 +279,7 @@ const listeners = new Set();
 export const onWalletChange = (fn) => listeners.add(fn);
 const notify = () => listeners.forEach((fn) => fn(wallet));
 
-const REMEMBER = 'kopitrace:wallet';
+const REMEMBER = 'coffeetracer:wallet';
 
 async function adopt(entry, accounts) {
   if (wallet.provider && wallet.provider !== entry.provider) {
@@ -324,15 +378,28 @@ export async function switchChain() {
 
 // Sends one contract call from the connected wallet and waits for it to be
 // mined. `onSubmitted(hash)` fires once the wallet has signed.
+// A receipt means the transaction is in a block, which is all we wait for.
+// Polled on our own RPC: wallet RPCs can lag or rate-limit, and ethers'
+// waitForTransaction can sit out one more block when its cached block number
+// is older than the receipt (forever on a chain with no other traffic).
+async function waitForReceipt(hash, timeout = 180_000) {
+  const deadline = Date.now() + timeout;
+  for (;;) {
+    const receipt = await readProvider.getTransactionReceipt(hash).catch(() => null);
+    if (receipt) return receipt;
+    if (Date.now() > deadline) throw new Error('The network has not confirmed this yet. Check the transaction link before trying again.');
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+  }
+}
+
 export async function send(fn, args, { value, onSubmitted } = {}) {
   if (!wallet.account) throw new Error('Connect a wallet first.');
   if (!onRightChain()) throw new Error(`Switch your wallet to ${CONFIG.chainName} first.`);
   const signer = await new ethers.BrowserProvider(wallet.provider, CONFIG.chainId).getSigner(wallet.account);
   const tx = await reader.connect(signer)[fn](...args, value === undefined ? {} : { value });
   onSubmitted?.(tx.hash);
-  // Wait on our own RPC: wallet RPCs can lag or rate-limit receipt polling.
-  const receipt = await readProvider.waitForTransaction(tx.hash, 1, 180_000);
-  if (!receipt || receipt.status !== 1) throw new Error('The transaction was mined but failed. Nothing changed.');
+  const receipt = await waitForReceipt(tx.hash);
+  if (receipt.status !== 1) throw new Error('The transaction was mined but failed. Nothing changed.');
   rememberReceipt(receipt);
   pinned = { block: receipt.blockNumber, until: Date.now() + 20_000 };
   return receipt;

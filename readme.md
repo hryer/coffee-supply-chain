@@ -21,15 +21,21 @@ npm start            # serves http://localhost:8080
 - `js/chain.js`: all blockchain access. `js/app.js`: pages and interactions.
 - `vendor/`: ethers v6, self-hosted. `assets/`: logo, illustrations, font.
 - `tests/e2e.mjs`: walks a batch through all eight stages in a real browser
-  against a local chain. Needs [Foundry](https://getfoundry.sh):
+  against a local chain and exercises every contract function. Needs
+  [Foundry](https://getfoundry.sh):
 
 ```
 anvil --port 8546 &
 cd website && npm install && npx playwright install chromium && npm test
 ```
 
-Deploy: a push to `main` that touches `website/` builds
-`ghcr.io/hryer/coffee-supply-chain-web` (`.github/workflows/website-image.yml`);
+The site ("Coffee Tracer") covers every function of the contract: the eight
+stage steps, the product photo link, the role checks, grants and renounces, and
+the owner-only `kill()`.
+
+CI and deploy (`.github/workflows/website-image.yml`): every pull request and
+every push to `main` that touches the site or the contracts runs the e2e test.
+On `main`, a green test builds `ghcr.io/hryer/coffee-supply-chain-web`;
 the VPS polls for the new image and rolls it out (`hryer/vps-infra`, project
 `coffee-supply-chain`).
 
@@ -59,8 +65,11 @@ Known contract behaviour the site works around:
   exact price.
 - `harvestItem` has no access check and overwrites an existing UPC. The site
   only offers it to farmers and refuses a UPC that is already in use.
-- `productImage` is stored by `addProductImage` but no getter returns it, so the
-  site does not show images.
+- `productImage` is stored by `addProductImage` but no getter returns it. The
+  site reads the link back from the transaction that set it (found through the
+  `SavedImage` event) and only shows `https://` and `ipfs://` links.
+- `kill()` calls `selfdestruct`, which since the Cancun upgrade only sends the
+  contract's ETH to the owner; the contract and its batches stay.
 
 The Rinkeby deployment listed further down is historical: Rinkeby was shut down
 in 2023.
